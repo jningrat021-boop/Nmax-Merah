@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#991B1B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="NMAX Merah">
+<title>Catatan Pengeluaran NMAX Merah</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<style>
+  * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background-color: #F1F5F9;
+    color: #0F172A;
+    padding-bottom: calc(82px + env(safe-area-inset-bottom));
+    overscroll-behavior-y: contain;
+  }
+  .safe-top { padding-top: max(14px, env(safe-area-inset-top)); }
+  .safe-bottom { padding-bottom: max(10px, env(safe-area-inset-bottom)); }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  .card-shadow { box-shadow: 0 2px 10px -2px rgba(15, 23, 42, 0.06), 0 1px 3px -1px rgba(15, 23, 42, 0.04); }
+  .tab-view { display: none; animation: fadeIn 0.18s ease-out; }
+  .tab-view.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  input, select, textarea { font-size: 16px !important; }
+</style>
+</head>
+<body>
+
+  <!-- TOP MOBILE APP BAR -->
+  <header class="sticky top-0 z-30 bg-gradient-to-r from-red-900 via-red-800 to-red-700 text-white safe-top px-4 pb-3 shadow-md">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0 border border-white/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h2l3 5.5M5.5 17.5L9 11h5l2.5 6.5M9 11l-1.5-3H5"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-sm font-bold tracking-tight truncate">Catatan NMAX Merah</h1>
+            <span id="sync-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-400/25 text-emerald-100 border border-emerald-300/30">Live</span>
+          </div>
+          <p id="active-user-label" class="text-[11px] text-red-100 truncate">Pengguna: Santoso</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openUserModal()" title="Ganti Pengguna (2 Orang)" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 text-white text-xs font-semibold flex items-center gap-1 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span id="header-user-short">Santoso</span>
+        </button>
+        <button onclick="exportExcel()" title="Unduh Excel (.xlsx)" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white text-xs font-semibold flex items-center gap-1 shadow-sm transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+          <span>Excel</span>
+        </button>
+        <button onclick="openBackupModal()" title="Backup & Pengaturan" class="p-2 rounded-lg bg-white/15 hover:bg-white/25 active:scale-95 text-white transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT CONTAINER -->
+  <main class="max-w-2xl mx-auto px-3.5 pt-3.5 space-y-4">
+
+    <!-- ==================== TAB 1: RINGKASAN & GRAFIK ==================== -->
+    <section id="view-dashboard" class="tab-view active space-y-3.5">
+      
+      <!-- KPI GRID 2x2 -->
+      <div class="grid grid-cols-2 gap-2.5">
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Total Uang Keluar</div>
+          <div id="kpi-total" class="text-base sm:text-lg font-extrabold text-slate-900 mt-1">Rp 0</div>
+          <div id="kpi-count" class="text-[11px] text-slate-500 mt-0.5">0 catatan</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Biaya per Kilometer</div>
+          <div id="kpi-cost-per-km" class="text-base sm:text-lg font-extrabold text-red-700 mt-1">Rp 0 / km</div>
+          <div id="kpi-km-span" class="text-[11px] text-slate-500 mt-0.5">ODO: 0 km (+0 km)</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Rata-rata BBM</div>
+          <div id="kpi-kml" class="text-base sm:text-lg font-extrabold text-emerald-700 mt-1">0 km/L</div>
+          <div id="kpi-bbm-total" class="text-[11px] text-slate-500 mt-0.5">Total BBM: Rp 0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100">
+          <div class="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Servis & Suku Cadang</div>
+          <div id="kpi-maint" class="text-base sm:text-lg font-extrabold text-amber-700 mt-1">Rp 0</div>
+          <div id="kpi-maint-pct" class="text-[11px] text-slate-500 mt-0.5">0% dari total</div>
+        </div>
+      </div>
+
+      <!-- PENGELOMPOKAN PER ITEM PENGGUNAAN -->
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-slate-900">Kelompok Pengeluaran Motor</h2>
+            <p class="text-[11px] text-slate-500">Tap kategori untuk melihat rincian catatan</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-red-50 text-red-700">5 Pos</span>
+        </div>
+        <div id="category-breakdown" class="space-y-2.5"></div>
+      </div>
+
+      <!-- GRAFIK 1: PROPORSI BIAYA -->
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <h2 class="text-sm font-bold text-slate-900 mb-0.5">Proporsi Uang yang Dihabiskan</h2>
+        <p class="text-[11px] text-slate-500 mb-3">Persentase biaya berdasarkan kelompok penggunaan</p>
+        <div class="relative h-56 w-full">
+          <canvas id="chartCategory"></canvas>
+        </div>
+      </div>
+
+      <!-- GRAFIK 2: TREN BULANAN & ODOMETER -->
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <h2 class="text-sm font-bold text-slate-900 mb-0.5">Pengeluaran Bulanan & Jarak Tempuh</h2>
+        <p class="text-[11px] text-slate-500 mb-3">Total pengeluaran per bulan vs kenaikan kilometer</p>
+        <div class="relative h-60 w-full">
+          <canvas id="chartMonthly"></canvas>
+        </div>
+      </div>
+
+      <!-- GRAFIK 3: EFISIENSI BBM -->
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <h2 class="text-sm font-bold text-slate-900 mb-0.5">Grafik Konsumsi BBM (km/Liter)</h2>
+        <p class="text-[11px] text-slate-500 mb-3">25 pengisian bahan bakar terakhir</p>
+        <div class="relative h-52 w-full">
+          <canvas id="chartFuel"></canvas>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== TAB 2: INPUT TRANSAKSI BARU ==================== -->
+    <section id="view-input" class="tab-view space-y-3.5">
+      <div class="bg-white rounded-2xl p-4 card-shadow border border-slate-100">
+        <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-100">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Catat Pengeluaran Baru</h2>
+            <p class="text-xs text-slate-500">Odometer terakhir: <strong id="form-last-km" class="text-red-700">33.997 km</strong></p>
+          </div>
+          <span id="form-user-badge" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-700 text-xs font-bold">Oleh: Santoso</span>
+        </div>
+
+        <form id="tx-form" onsubmit="handleFormSubmit(event)" class="space-y-3.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tanggal</label>
+              <input type="date" id="inp-tanggal" required class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Kelompok Item</label>
+              <select id="inp-kategori" onchange="toggleFuelFields()" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none">
+                <option value="BBM">BBM</option>
+                <option value="Servis & Oli Rutin">Servis & Oli Rutin</option>
+                <option value="Suku Cadang & Ban">Suku Cadang & Ban</option>
+                <option value="Pajak & STNK">Pajak & STNK</option>
+                <option value="Parkir & Lain-lain">Parkir & Lain-lain</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Item / Keperluan</label>
+            <input type="text" id="inp-item" required placeholder="Contoh: Pertamax, Ganti Oli Yamalube, Kampas Rem..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none">
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Biaya / Nominal (Rp)</label>
+              <input type="number" id="inp-nominal" required min="500" step="100" oninput="calcLiveMetrics()" placeholder="70000" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none font-bold">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Kilometer Saat Input</label>
+              <input type="number" id="inp-km" oninput="calcLiveMetrics()" placeholder="34150" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none font-bold text-red-700">
+            </div>
+          </div>
+
+          <!-- LIVE DEVIASI KM PREVIEW -->
+          <div id="km-preview-box" class="rounded-xl bg-slate-100 px-3 py-2 flex items-center justify-between text-xs">
+            <span class="text-slate-600">Selisih jarak dari catatan terakhir:</span>
+            <span id="km-dev-preview" class="font-bold text-slate-800">- km</span>
+          </div>
+
+          <!-- KHUSUS BBM -->
+          <div id="fuel-extra-box" class="rounded-xl bg-amber-50/80 border border-amber-200 p-3 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-amber-900">Detail Pengisian BBM (Opsional)</span>
+              <span id="kml-preview" class="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-md">0 km/L</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Harga / Liter (Rp)</label>
+                <input type="number" id="inp-harga-liter" value="15950" oninput="calcLiveMetrics()" class="w-full rounded-lg border border-amber-300 px-2.5 py-2 text-sm bg-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-amber-900 mb-1">Jumlah Liter (L)</label>
+                <input type="number" id="inp-liter" step="0.01" oninput="calcLiveMetrics()" placeholder="Otomatis" class="w-full rounded-lg border border-amber-300 px-2.5 py-2 text-sm bg-white focus:outline-none">
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
+            <input type="text" id="inp-catatan" placeholder="Contoh: Bengkel langganan, masih 2 bar, ganti part..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:outline-none">
+          </div>
+
+          <button type="submit" id="btn-submit" class="w-full py-3.5 rounded-xl bg-red-700 hover:bg-red-800 active:scale-[0.99] text-white font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+            <span>Simpan & Sinkronkan Catatan</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RIWAYAT TRANSAKSI ==================== -->
+    <section id="view-history" class="tab-view space-y-3">
+      <!-- SEARCH & FILTER CHIPS -->
+      <div class="bg-white rounded-2xl p-3 card-shadow border border-slate-100 space-y-2.5">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+          <input type="text" id="search-input" oninput="renderHistory()" placeholder="Cari pertamax, oli, nama penginput..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-100 text-sm focus:bg-white focus:ring-2 focus:ring-red-600 focus:outline-none">
+        </div>
+        <div id="filter-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      </div>
+
+      <div class="flex items-center justify-between px-1">
+        <span id="history-count-label" class="text-xs font-semibold text-slate-600">Menampilkan 170 catatan</span>
+        <span id="history-sum-label" class="text-xs font-extrabold text-red-700">Rp 13.882.501</span>
+      </div>
+
+      <!-- MOBILE CARD LIST -->
+      <div id="history-list" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 safe-bottom shadow-lg">
+    <div class="max-w-2xl mx-auto grid grid-cols-3 h-16">
+      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-btn flex flex-col items-center justify-center gap-1 text-red-700 font-bold">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+        <span class="text-[11px]">Ringkasan</span>
+      </button>
+
+      <button onclick="switchTab('input')" id="nav-input" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 font-medium">
+        <div class="w-9 h-9 -mt-3 rounded-full bg-red-700 text-white flex items-center justify-center shadow-md border-2 border-white">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        </div>
+        <span class="text-[11px]">Input Baru</span>
+      </button>
+
+      <button onclick="switchTab('history')" id="nav-history" class="nav-btn flex flex-col items-center justify-center gap-1 text-slate-500 font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        <span class="text-[11px]">Riwayat</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL PILIH PENGGUNA (2 ORANG) -->
+  <div id="user-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Identitas Penginput (2 Orang)</h3>
+        <button onclick="closeUserModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">Pilih siapa yang sedang mencatat pengeluaran di HP ini agar riwayat tercatat jelas.</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button onclick="setActiveUser('Santoso')" class="py-3 px-4 rounded-xl border-2 border-red-200 bg-red-50 text-red-800 font-bold text-xs">Orang 1: Santoso</button>
+        <button onclick="setActiveUser('Partner')" class="py-3 px-4 rounded-xl border-2 border-blue-200 bg-blue-50 text-blue-800 font-bold text-xs">Orang 2: Partner</button>
+      </div>
+      <div class="flex gap-2">
+        <input type="text" id="custom-user-input" placeholder="Atau ketik nama panggilan..." class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm">
+        <button onclick="saveCustomUser()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL BACKUP & IMPORT -->
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="text-base font-bold text-slate-900">Backup, Sync & Kelola Data</h3>
+        <button onclick="closeBackupModal()" class="p-1.5 rounded-full bg-slate-100 text-slate-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div id="cloud-status-box" class="p-3 rounded-xl bg-slate-100 text-xs text-slate-700"></div>
+
+      <div class="space-y-2.5">
+        <button onclick="syncFromCloud(true)" class="w-full py-3 px-4 rounded-xl bg-blue-600 text-white font-semibold text-xs flex items-center justify-center gap-2">
+          <span>Refresh / Tarik Data Terbaru Sekarang</span>
+        </button>
+        <button onclick="exportExcel(); closeBackupModal();" class="w-full py-3 px-4 rounded-xl bg-emerald-600 text-white font-semibold text-xs flex items-center justify-center gap-2">
+          <span>Unduh Laporan Lengkap ke Excel (.xlsx)</span>
+        </button>
+        <label class="w-full py-3 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer">
+          <span>Import / Timpa Data dari File Excel (.xlsx)</span>
+          <input type="file" accept=".xlsx,.xls,.csv" onchange="importExcelFile(event)" class="hidden">
+        </label>
+        <button onclick="resetToOriginalData()" class="w-full py-2.5 px-4 rounded-xl border border-red-200 text-red-700 font-semibold text-xs">
+          Reset ke 170 Data Awal (Data Nmax santoso.xlsx)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+<script>
+// ==================== KONFIGURASI DATABASE ONLINE (FIREBASE) ====================
+const FIREBASE_DB_URL = "https://nmax-merah-default-rtdb.asia-southeast1.firebasedatabase.app";
+
+const STORAGE_KEY = "nmax_merah_collab_v2";
+const USER_KEY = "nmax_merah_active_user";
+
+const INITIAL_DATA = [{"id": 1, "tanggal": "2025-02-16", "kategori": "Suku Cadang & Ban", "item": "ban depan dan belakang", "nominal": 733201, "kilometer": null, "deviasiKm": null, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 2, "tanggal": "2025-02-16", "kategori": "Servis & Oli Rutin", "item": "biaya ganti ban", "nominal": 100000, "kilometer": null, "deviasiKm": null, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 3, "tanggal": "2025-02-19", "kategori": "BBM", "item": "bensin", "nominal": 50000, "kilometer": null, "deviasiKm": null, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 4, "tanggal": "2025-02-22", "kategori": "BBM", "item": "bensin", "nominal": 50000, "kilometer": 18207, "deviasiKm": 18207, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 5, "tanggal": "2025-02-26", "kategori": "BBM", "item": "bensin", "nominal": 50000, "kilometer": 18308, "deviasiKm": 101, "hargaLiter": 13350, "liter": 3.7, "konsumsi": 27.0, "catatan": "", "oleh": "Santoso"}, {"id": 6, "tanggal": "2025-06-27", "kategori": "Suku Cadang & Ban", "item": "slebor depan", "nominal": 11520, "kilometer": 18308, "deviasiKm": null, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 7, "tanggal": "2025-03-03", "kategori": "Servis & Oli Rutin", "item": "Service ringan, ganti olimesin dan gardan, ganti rem depan", "nominal": 254500, "kilometer": 18416, "deviasiKm": 108, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 8, "tanggal": "2025-03-04", "kategori": "BBM", "item": "bensin", "nominal": 70000, "kilometer": 18416, "deviasiKm": null, "hargaLiter": 13590, "liter": 5.2, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 9, "tanggal": "2025-03-10", "kategori": "BBM", "item": "bensin", "nominal": 60000, "kilometer": 18560, "deviasiKm": 144, "hargaLiter": 13590, "liter": 4.4, "konsumsi": 32.6, "catatan": "", "oleh": "Santoso"}, {"id": 10, "tanggal": "2025-03-15", "kategori": "BBM", "item": "bensin", "nominal": 60000, "kilometer": 18732, "deviasiKm": 172, "hargaLiter": 13200, "liter": 4.5, "konsumsi": 37.8, "catatan": "", "oleh": "Santoso"}, {"id": 11, "tanggal": "2025-03-20", "kategori": "BBM", "item": "pertamax", "nominal": 55000, "kilometer": 18857, "deviasiKm": 125, "hargaLiter": 12900, "liter": 4.3, "konsumsi": 29.3, "catatan": "", "oleh": "Santoso"}, {"id": 12, "tanggal": "2025-03-27", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 19021, "deviasiKm": 164, "hargaLiter": 12900, "liter": 3.9, "konsumsi": 42.3, "catatan": "", "oleh": "Santoso"}, {"id": 13, "tanggal": "2025-04-14", "kategori": "BBM", "item": "pertamax", "nominal": 65000, "kilometer": 19180, "deviasiKm": 159, "hargaLiter": 12500, "liter": 5.2, "konsumsi": 30.6, "catatan": "", "oleh": "Santoso"}, {"id": 14, "tanggal": "2025-04-19", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 19324, "deviasiKm": 144, "hargaLiter": 12500, "liter": 4.0, "konsumsi": 36.0, "catatan": "", "oleh": "Santoso"}, {"id": 15, "tanggal": "2025-04-23", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 19433, "deviasiKm": 109, "hargaLiter": 12500, "liter": 4.0, "konsumsi": 27.3, "catatan": "", "oleh": "Santoso"}, {"id": 16, "tanggal": "2025-05-29", "kategori": "BBM", "item": "pertamax", "nominal": 60000, "kilometer": 19600, "deviasiKm": 167, "hargaLiter": 12500, "liter": 4.8, "konsumsi": 34.8, "catatan": "", "oleh": "Santoso"}, {"id": 17, "tanggal": "2025-05-06", "kategori": "BBM", "item": "pertamax", "nominal": 60000, "kilometer": 19757, "deviasiKm": 157, "hargaLiter": 12400, "liter": 4.8, "konsumsi": 32.4, "catatan": "", "oleh": "Santoso"}, {"id": 18, "tanggal": "2025-05-08", "kategori": "Parkir & Lain-lain", "item": "ganti rem", "nominal": 80000, "kilometer": 19809, "deviasiKm": 52, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 19, "tanggal": "2025-05-08", "kategori": "Pajak & STNK", "item": "Pajak motor", "nominal": 520000, "kilometer": 19809, "deviasiKm": null, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 20, "tanggal": "2025-05-14", "kategori": "BBM", "item": "vivo 92", "nominal": 50000, "kilometer": 19927, "deviasiKm": 170, "hargaLiter": 12730, "liter": 3.9, "konsumsi": 43.3, "catatan": "", "oleh": "Santoso"}, {"id": 21, "tanggal": "2025-05-17", "kategori": "Servis & Oli Rutin", "item": "Ganti Oli,Vanbelt + Pasang, service ringan, overhaul cvt", "nominal": 361000, "kilometer": 20008, "deviasiKm": 1592, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 22, "tanggal": "2025-05-17", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 20015, "deviasiKm": 88, "hargaLiter": 12400, "liter": 4.0, "konsumsi": 21.8, "catatan": "bengkel nguras bensin", "oleh": "Santoso"}, {"id": 23, "tanggal": "2025-05-22", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 20137, "deviasiKm": 122, "hargaLiter": 12400, "liter": 4.0, "konsumsi": 30.3, "catatan": "", "oleh": "Santoso"}, {"id": 24, "tanggal": "2025-05-27", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 20275, "deviasiKm": 138, "hargaLiter": 12400, "liter": 4.0, "konsumsi": 34.2, "catatan": "masih 2 bar", "oleh": "Santoso"}, {"id": 25, "tanggal": "2025-06-03", "kategori": "BBM", "item": "pertamax", "nominal": 59000, "kilometer": 20416, "deviasiKm": 141, "hargaLiter": 12100, "liter": 4.9, "konsumsi": 28.9, "catatan": "", "oleh": "Santoso"}, {"id": 26, "tanggal": "2025-06-05", "kategori": "Suku Cadang & Ban", "item": "ganti rem depan dan kampas fanda dan mangkok", "nominal": 100000, "kilometer": 20492, "deviasiKm": 2076, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 27, "tanggal": "2025-06-03", "kategori": "Suku Cadang & Ban", "item": "bearing depan", "nominal": 51900, "kilometer": 20492, "deviasiKm": 20492, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 28, "tanggal": "2025-06-01", "kategori": "Suku Cadang & Ban", "item": "rem depan", "nominal": 90000, "kilometer": 20492, "deviasiKm": 2076, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 29, "tanggal": "2025-06-11", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 20578, "deviasiKm": 162, "hargaLiter": 12100, "liter": 4.1, "konsumsi": 39.2, "catatan": "", "oleh": "Santoso"}, {"id": 30, "tanggal": "2025-06-16", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 20694, "deviasiKm": 116, "hargaLiter": 12100, "liter": 4.1, "konsumsi": 28.1, "catatan": "", "oleh": "Santoso"}, {"id": 31, "tanggal": "2025-06-21", "kategori": "BBM", "item": "pertamax", "nominal": 55000, "kilometer": 20836, "deviasiKm": 142, "hargaLiter": 12100, "liter": 4.5, "konsumsi": 31.2, "catatan": "", "oleh": "Santoso"}, {"id": 32, "tanggal": "2025-06-21", "kategori": "Suku Cadang & Ban", "item": "per sentri dan roller 11 gram", "nominal": 161100, "kilometer": 20836, "deviasiKm": null, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 33, "tanggal": "2025-06-21", "kategori": "Suku Cadang & Ban", "item": "slider", "nominal": 54900, "kilometer": 20836, "deviasiKm": null, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 34, "tanggal": "2025-06-28", "kategori": "BBM", "item": "bensin", "nominal": 60000, "kilometer": 20998, "deviasiKm": 162, "hargaLiter": 12100, "liter": 5.0, "konsumsi": 32.7, "catatan": "", "oleh": "Santoso"}, {"id": 35, "tanggal": "2025-06-29", "kategori": "Suku Cadang & Ban", "item": "kampas ganda dan mangkok", "nominal": 425500, "kilometer": 20998, "deviasiKm": null, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 36, "tanggal": "2025-07-03", "kategori": "BBM", "item": "bensin", "nominal": 60000, "kilometer": 21137, "deviasiKm": 139, "hargaLiter": 12500, "liter": 4.8, "konsumsi": 29.0, "catatan": "", "oleh": "Santoso"}, {"id": 37, "tanggal": "2025-07-08", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 21277, "deviasiKm": 140, "hargaLiter": 12500, "liter": 4.0, "konsumsi": 35.0, "catatan": "", "oleh": "Santoso"}, {"id": 38, "tanggal": "2025-07-14", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 21435, "deviasiKm": 158, "hargaLiter": 12500, "liter": 4.0, "konsumsi": 39.5, "catatan": "", "oleh": "Santoso"}, {"id": 39, "tanggal": "2025-07-18", "kategori": "BBM", "item": "pertamax", "nominal": 40000, "kilometer": 21552, "deviasiKm": 117, "hargaLiter": 12500, "liter": 3.2, "konsumsi": 36.6, "catatan": "", "oleh": "Santoso"}, {"id": 40, "tanggal": "2025-07-26", "kategori": "BBM", "item": "pertamax", "nominal": 60000, "kilometer": 21659, "deviasiKm": 107, "hargaLiter": 12500, "liter": 4.8, "konsumsi": 22.3, "catatan": "", "oleh": "Santoso"}, {"id": 41, "tanggal": "2025-08-02", "kategori": "BBM", "item": "pertamax", "nominal": 60000, "kilometer": 21827, "deviasiKm": 168, "hargaLiter": 12500, "liter": 4.8, "konsumsi": 35.0, "catatan": "", "oleh": "Santoso"}, {"id": 42, "tanggal": "2025-08-08", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 21980, "deviasiKm": 153, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 37.3, "catatan": "", "oleh": "Santoso"}, {"id": 43, "tanggal": "2025-08-10", "kategori": "Suku Cadang & Ban", "item": "slider", "nominal": 93000, "kilometer": 22020, "deviasiKm": 1184, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "slider oblak", "oleh": "Santoso"}, {"id": 44, "tanggal": "2025-08-10", "kategori": "Servis & Oli Rutin", "item": "oli mesin", "nominal": 75000, "kilometer": 22020, "deviasiKm": 2012, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 45, "tanggal": "2025-08-10", "kategori": "Suku Cadang & Ban", "item": "air radiator", "nominal": 23000, "kilometer": 22020, "deviasiKm": 22020, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 46, "tanggal": "2025-08-10", "kategori": "Servis & Oli Rutin", "item": "grease cvt", "nominal": 10000, "kilometer": 22020, "deviasiKm": 1528, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 47, "tanggal": "2025-08-10", "kategori": "Servis & Oli Rutin", "item": "oli gardan", "nominal": 19500, "kilometer": 22020, "deviasiKm": 3604, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 48, "tanggal": "2025-08-10", "kategori": "Servis & Oli Rutin", "item": "jasa service + cvt", "nominal": 130000, "kilometer": 22020, "deviasiKm": 2012, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 49, "tanggal": "2025-08-15", "kategori": "BBM", "item": "bensin", "nominal": 55000, "kilometer": 22102, "deviasiKm": 122, "hargaLiter": 12200, "liter": 4.5, "konsumsi": 27.1, "catatan": "", "oleh": "Santoso"}, {"id": 50, "tanggal": "2025-08-19", "kategori": "BBM", "item": "bensin", "nominal": 50000, "kilometer": 22241, "deviasiKm": 139, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 33.9, "catatan": "", "oleh": "Santoso"}, {"id": 51, "tanggal": "2025-08-25", "kategori": "BBM", "item": "bensin", "nominal": 60000, "kilometer": 22383, "deviasiKm": 142, "hargaLiter": 12200, "liter": 4.9, "konsumsi": 28.9, "catatan": "", "oleh": "Santoso"}, {"id": 52, "tanggal": "2025-09-01", "kategori": "BBM", "item": "bensin", "nominal": 50000, "kilometer": 22561, "deviasiKm": 178, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 43.4, "catatan": "", "oleh": "Santoso"}, {"id": 53, "tanggal": "2025-09-03", "kategori": "Suku Cadang & Ban", "item": "ganti rem dan mangkok slider", "nominal": 75000, "kilometer": 22653, "deviasiKm": 2161, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 54, "tanggal": "2025-08-31", "kategori": "Suku Cadang & Ban", "item": "Seal Master Rem Depan Dura Aerox Nmax Lexi Mio Jupiter Vega 5488", "nominal": 23446, "kilometer": 22653, "deviasiKm": 22653, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 55, "tanggal": "2025-09-01", "kategori": "Suku Cadang & Ban", "item": "Sliding Plate Jangeby Nmax Aerox 155 Lexi Fine Black Tutup Rumah Roller", "nominal": 97582, "kilometer": 22653, "deviasiKm": 22653, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 56, "tanggal": "2025-09-01", "kategori": "Suku Cadang & Ban", "item": "Elig EM049 KAMPAS DISK PAD BELAKANG N MAX NMAX ORIGINAL ELIG", "nominal": 84832, "kilometer": 22653, "deviasiKm": 2161, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 58, "tanggal": "2025-09-08", "kategori": "BBM", "item": "vivo 92", "nominal": 55000, "kilometer": 22729, "deviasiKm": 168, "hargaLiter": 12610, "liter": 4.4, "konsumsi": 38.5, "catatan": "ampe kedip kedip ress", "oleh": "Santoso"}, {"id": 59, "tanggal": "2025-09-12", "kategori": "BBM", "item": "pertamax", "nominal": 60000, "kilometer": 22857, "deviasiKm": 128, "hargaLiter": 12200, "liter": 4.9, "konsumsi": 26.0, "catatan": "", "oleh": "Santoso"}, {"id": 60, "tanggal": "2025-09-18", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 23021, "deviasiKm": 164, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 40.0, "catatan": "", "oleh": "Santoso"}, {"id": 61, "tanggal": "2025-09-20", "kategori": "Servis & Oli Rutin", "item": "service cvt", "nominal": 50000, "kilometer": 23094, "deviasiKm": 441, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 62, "tanggal": "2025-09-20", "kategori": "Suku Cadang & Ban", "item": "slider dr pulley", "nominal": 49520, "kilometer": 23094, "deviasiKm": 1074, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 63, "tanggal": "2025-09-23", "kategori": "BBM", "item": "vivo 92", "nominal": 50000, "kilometer": 23160, "deviasiKm": 139, "hargaLiter": 12530, "liter": 4.0, "konsumsi": 34.8, "catatan": "", "oleh": "Santoso"}, {"id": 64, "tanggal": "2025-09-27", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 23278, "deviasiKm": 118, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 28.8, "catatan": "", "oleh": "Santoso"}, {"id": 65, "tanggal": "2025-10-03", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 23429, "deviasiKm": 151, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 36.8, "catatan": "", "oleh": "Santoso"}, {"id": 66, "tanggal": "2025-10-06", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 23562, "deviasiKm": 133, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 32.5, "catatan": "", "oleh": "Santoso"}, {"id": 67, "tanggal": "2025-10-11", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 23706, "deviasiKm": 144, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 35.1, "catatan": "", "oleh": "Santoso"}, {"id": 68, "tanggal": "2025-10-16", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 23839, "deviasiKm": 133, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 32.5, "catatan": "", "oleh": "Santoso"}, {"id": 69, "tanggal": "2025-10-21", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 23963, "deviasiKm": 124, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 30.3, "catatan": "", "oleh": "Santoso"}, {"id": 70, "tanggal": "2025-10-27", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 24108, "deviasiKm": 145, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 35.4, "catatan": "", "oleh": "Santoso"}, {"id": 71, "tanggal": "2025-10-31", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 24231, "deviasiKm": 123, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 30.0, "catatan": "", "oleh": "Santoso"}, {"id": 72, "tanggal": "2025-11-01", "kategori": "Suku Cadang & Ban", "item": "per cvt jangeby 1200 rpm", "nominal": 108000, "kilometer": 24287, "deviasiKm": 6080, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 73, "tanggal": "2025-11-01", "kategori": "Servis & Oli Rutin", "item": "ganti per cvt cleaning kirian", "nominal": 50000, "kilometer": 24287, "deviasiKm": 1193, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 74, "tanggal": "2025-11-04", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 24333, "deviasiKm": 102, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 24.9, "catatan": "", "oleh": "Santoso"}, {"id": 75, "tanggal": "2025-11-10", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 24475, "deviasiKm": 142, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 34.6, "catatan": "", "oleh": "Santoso"}, {"id": 76, "tanggal": "2025-11-12", "kategori": "Servis & Oli Rutin", "item": "oli mesin", "nominal": 85000, "kilometer": 24529, "deviasiKm": 2509, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 77, "tanggal": "2025-11-12", "kategori": "Servis & Oli Rutin", "item": "oli gardan", "nominal": 15000, "kilometer": 24529, "deviasiKm": 2509, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 78, "tanggal": "2025-11-15", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 24621, "deviasiKm": 146, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 35.6, "catatan": "", "oleh": "Santoso"}, {"id": 79, "tanggal": "2025-11-20", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 24740, "deviasiKm": null, "hargaLiter": 12200, "liter": 4.1, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 80, "tanggal": "2025-11-26", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 24885, "deviasiKm": 145, "hargaLiter": 12200, "liter": 4.1, "konsumsi": 35.4, "catatan": "", "oleh": "Santoso"}, {"id": 81, "tanggal": "2025-12-02", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 25039, "deviasiKm": 154, "hargaLiter": 12750, "liter": 3.9, "konsumsi": 39.3, "catatan": "", "oleh": "Santoso"}, {"id": 82, "tanggal": "2025-12-08", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 25148, "deviasiKm": 109, "hargaLiter": 12750, "liter": 3.9, "konsumsi": 27.8, "catatan": "", "oleh": "Santoso"}, {"id": 83, "tanggal": "2025-12-13", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 25294, "deviasiKm": 146, "hargaLiter": 12750, "liter": 3.9, "konsumsi": 37.2, "catatan": "", "oleh": "Santoso"}, {"id": 84, "tanggal": "2025-12-18", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 25418, "deviasiKm": 124, "hargaLiter": 12750, "liter": 3.9, "konsumsi": 31.6, "catatan": "", "oleh": "Santoso"}, {"id": 85, "tanggal": "2025-12-22", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 25519, "deviasiKm": 101, "hargaLiter": 12750, "liter": 3.9, "konsumsi": 25.8, "catatan": "", "oleh": "Santoso"}, {"id": 86, "tanggal": "2025-12-28", "kategori": "Servis & Oli Rutin", "item": "service ringan", "nominal": 120000, "kilometer": 25646, "deviasiKm": 3626, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 87, "tanggal": "2025-12-28", "kategori": "Servis & Oli Rutin", "item": "oli mesin", "nominal": 75000, "kilometer": 25646, "deviasiKm": 1117, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 88, "tanggal": "2025-12-28", "kategori": "Suku Cadang & Ban", "item": "bearing roda depan 2 bh", "nominal": 48000, "kilometer": 25646, "deviasiKm": 5154, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 89, "tanggal": "2025-12-29", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 25667, "deviasiKm": 148, "hargaLiter": 12750, "liter": 3.9, "konsumsi": 37.7, "catatan": "", "oleh": "Santoso"}, {"id": 90, "tanggal": "2026-01-03", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 25784, "deviasiKm": 117, "hargaLiter": 12750, "liter": 3.9, "konsumsi": 29.8, "catatan": "", "oleh": "Santoso"}, {"id": 91, "tanggal": "2026-01-09", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 25922, "deviasiKm": 138, "hargaLiter": 12750, "liter": 3.9, "konsumsi": 35.2, "catatan": "", "oleh": "Santoso"}, {"id": 92, "tanggal": "2026-01-15", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 26062, "deviasiKm": 140, "hargaLiter": 12350, "liter": 4.0, "konsumsi": 34.6, "catatan": "", "oleh": "Santoso"}, {"id": 93, "tanggal": "2026-01-19", "kategori": "Suku Cadang & Ban", "item": "seal as pulley mesin", "nominal": 100000, "kilometer": 26137, "deviasiKm": 26137, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "seal bocor oli banjir di kirian selip kampas ganda", "oleh": "Santoso"}, {"id": 94, "tanggal": "2026-01-21", "kategori": "BBM", "item": "pertamax", "nominal": 53000, "kilometer": 26189, "deviasiKm": 127, "hargaLiter": 12350, "liter": 4.3, "konsumsi": 29.6, "catatan": "", "oleh": "Santoso"}, {"id": 95, "tanggal": "2026-01-27", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 26334, "deviasiKm": 145, "hargaLiter": 12350, "liter": 4.0, "konsumsi": 35.8, "catatan": "", "oleh": "Santoso"}, {"id": 96, "tanggal": "2026-01-31", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 26448, "deviasiKm": 114, "hargaLiter": 12350, "liter": 4.0, "konsumsi": 28.2, "catatan": "", "oleh": "Santoso"}, {"id": 97, "tanggal": "2026-02-06", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 26589, "deviasiKm": 141, "hargaLiter": 11800, "liter": 4.2, "konsumsi": 33.3, "catatan": "", "oleh": "Santoso"}, {"id": 98, "tanggal": "2026-02-11", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 26722, "deviasiKm": 133, "hargaLiter": 11800, "liter": 4.2, "konsumsi": 31.4, "catatan": "", "oleh": "Santoso"}, {"id": 99, "tanggal": "2026-02-18", "kategori": "BBM", "item": "vivo 92", "nominal": 50000, "kilometer": 26855, "deviasiKm": 133, "hargaLiter": 12100, "liter": 4.1, "konsumsi": 32.2, "catatan": "", "oleh": "Santoso"}, {"id": 100, "tanggal": "2026-02-22", "kategori": "Servis & Oli Rutin", "item": "servive", "nominal": 120000, "kilometer": 26979, "deviasiKm": 124, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 101, "tanggal": "2026-02-22", "kategori": "Servis & Oli Rutin", "item": "oli gear", "nominal": 19500, "kilometer": 26979, "deviasiKm": 2450, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 102, "tanggal": "2026-02-22", "kategori": "Servis & Oli Rutin", "item": "oli yamalube", "nominal": 75000, "kilometer": 26979, "deviasiKm": 1333, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 103, "tanggal": "2026-02-22", "kategori": "Suku Cadang & Ban", "item": "busi", "nominal": 24500, "kilometer": 26979, "deviasiKm": 26979, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "perlu service cvt", "oleh": "Santoso"}, {"id": 104, "tanggal": "2026-02-23", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 26997, "deviasiKm": 142, "hargaLiter": 11800, "liter": 4.2, "konsumsi": 33.5, "catatan": "", "oleh": "Santoso"}, {"id": 105, "tanggal": "2026-02-28", "kategori": "BBM", "item": "pertamax", "nominal": 54000, "kilometer": 27141, "deviasiKm": 144, "hargaLiter": 11800, "liter": 4.6, "konsumsi": 31.5, "catatan": "", "oleh": "Santoso"}, {"id": 106, "tanggal": "2026-03-04", "kategori": "BBM", "item": "vivo 92", "nominal": 50000, "kilometer": 27286, "deviasiKm": 145, "hargaLiter": 12390, "liter": 4.0, "konsumsi": 35.9, "catatan": "", "oleh": "Santoso"}, {"id": 107, "tanggal": "2026-03-07", "kategori": "BBM", "item": "vivo 92", "nominal": 50000, "kilometer": 27427, "deviasiKm": 141, "hargaLiter": 12390, "liter": 4.0, "konsumsi": 34.9, "catatan": "", "oleh": "Santoso"}, {"id": 108, "tanggal": "2026-03-13", "kategori": "BBM", "item": "vivo 92", "nominal": 50000, "kilometer": 27584, "deviasiKm": 157, "hargaLiter": 12390, "liter": 4.0, "konsumsi": 38.9, "catatan": "", "oleh": "Santoso"}, {"id": 109, "tanggal": "2026-03-15", "kategori": "Suku Cadang & Ban", "item": "roller 10gram", "nominal": 80000, "kilometer": 27612, "deviasiKm": 6776, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 110, "tanggal": "2026-03-15", "kategori": "Servis & Oli Rutin", "item": "service cvt", "nominal": 50000, "kilometer": 27612, "deviasiKm": 6776, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 111, "tanggal": "2026-03-29", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 27736, "deviasiKm": 124, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 30.5, "catatan": "", "oleh": "Santoso"}, {"id": 112, "tanggal": "2026-04-06", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 27877, "deviasiKm": 141, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 34.7, "catatan": "", "oleh": "Santoso"}, {"id": 113, "tanggal": "2026-04-10", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 27993, "deviasiKm": 116, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 28.5, "catatan": "", "oleh": "Santoso"}, {"id": 114, "tanggal": "2026-04-17", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 28168, "deviasiKm": 175, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 43.1, "catatan": "", "oleh": "Santoso"}, {"id": 115, "tanggal": "2026-04-22", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 28290, "deviasiKm": 122, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 30.0, "catatan": "", "oleh": "Santoso"}, {"id": 116, "tanggal": "2026-04-29", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 28462, "deviasiKm": 172, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 42.3, "catatan": "", "oleh": "Santoso"}, {"id": 117, "tanggal": "2026-05-01", "kategori": "Servis & Oli Rutin", "item": "service cvt", "nominal": 260000, "kilometer": 28503, "deviasiKm": 891, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 118, "tanggal": "2026-05-01", "kategori": "Servis & Oli Rutin", "item": "ganti oli", "nominal": 70000, "kilometer": 28503, "deviasiKm": 1524, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 119, "tanggal": "2026-05-05", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 28611, "deviasiKm": 149, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 36.7, "catatan": "", "oleh": "Santoso"}, {"id": 120, "tanggal": "2026-05-11", "kategori": "BBM", "item": "pertamax", "nominal": 60000, "kilometer": 28764, "deviasiKm": 153, "hargaLiter": 12300, "liter": 4.9, "konsumsi": 31.4, "catatan": "", "oleh": "Santoso"}, {"id": 121, "tanggal": "2026-05-11", "kategori": "Pajak & STNK", "item": "pajak 2026", "nominal": 600000, "kilometer": 28764, "deviasiKm": 8955, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 122, "tanggal": "2026-05-18", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 28909, "deviasiKm": 145, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 35.7, "catatan": "", "oleh": "Santoso"}, {"id": 123, "tanggal": "2026-05-23", "kategori": "BBM", "item": "pertamax", "nominal": 58000, "kilometer": 29055, "deviasiKm": 146, "hargaLiter": 12300, "liter": 4.7, "konsumsi": 31.0, "catatan": "", "oleh": "Santoso"}, {"id": 124, "tanggal": "2026-05-30", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 29208, "deviasiKm": 153, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 37.6, "catatan": "", "oleh": "Santoso"}, {"id": 125, "tanggal": "2026-06-05", "kategori": "BBM", "item": "pertamax", "nominal": 50000, "kilometer": 29364, "deviasiKm": 156, "hargaLiter": 12300, "liter": 4.1, "konsumsi": 38.4, "catatan": "", "oleh": "Santoso"}, {"id": 126, "tanggal": "2026-06-10", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 29497, "deviasiKm": 133, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 30.9, "catatan": "", "oleh": "Santoso"}, {"id": 127, "tanggal": "2026-06-17", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 29676, "deviasiKm": 179, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 41.6, "catatan": "", "oleh": "Santoso"}, {"id": 128, "tanggal": "2026-06-23", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 29827, "deviasiKm": 151, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 35.1, "catatan": "", "oleh": "Santoso"}, {"id": 129, "tanggal": "2026-06-29", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 29996, "deviasiKm": 169, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 39.2, "catatan": "", "oleh": "Santoso"}, {"id": 130, "tanggal": "2026-07-05", "kategori": "Suku Cadang & Ban", "item": "kampas rem depan", "nominal": 79000, "kilometer": 30160, "deviasiKm": 9668, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 131, "tanggal": "2026-07-05", "kategori": "Suku Cadang & Ban", "item": "kampas rem belakang", "nominal": 80000, "kilometer": 30160, "deviasiKm": 7507, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 132, "tanggal": "2026-07-05", "kategori": "Servis & Oli Rutin", "item": "grease cvt", "nominal": 11000, "kilometer": 30160, "deviasiKm": 8140, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 133, "tanggal": "2026-07-05", "kategori": "Servis & Oli Rutin", "item": "oli mesin", "nominal": 94000, "kilometer": 30160, "deviasiKm": 1657, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 134, "tanggal": "2026-07-05", "kategori": "Servis & Oli Rutin", "item": "oli gardan", "nominal": 17500, "kilometer": 30160, "deviasiKm": 3181, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 135, "tanggal": "2026-07-05", "kategori": "Servis & Oli Rutin", "item": "service cvt. gantikampas rem. service cvt", "nominal": 135000, "kilometer": 30160, "deviasiKm": 1657, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 136, "tanggal": "2026-07-05", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 30165, "deviasiKm": 169, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 39.2, "catatan": "", "oleh": "Santoso"}, {"id": 137, "tanggal": "2026-07-09", "kategori": "BBM", "item": "pertamax", "nominal": 56000, "kilometer": 30276, "deviasiKm": 111, "hargaLiter": 16250, "liter": 3.4, "konsumsi": 32.2, "catatan": "", "oleh": "Santoso"}, {"id": 138, "tanggal": "2026-07-14", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 30415, "deviasiKm": 139, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 32.3, "catatan": "", "oleh": "Santoso"}, {"id": 139, "tanggal": "2026-07-20", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 30559, "deviasiKm": 144, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 33.4, "catatan": "", "oleh": "Santoso"}, {"id": 140, "tanggal": "2026-07-25", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 30715, "deviasiKm": 156, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 36.2, "catatan": "", "oleh": "Santoso"}, {"id": 141, "tanggal": "2026-07-30", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 30870, "deviasiKm": 155, "hargaLiter": 16250, "liter": 4.3, "konsumsi": 36.0, "catatan": "", "oleh": "Santoso"}, {"id": 142, "tanggal": "2026-08-05", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 31032, "deviasiKm": 162, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 36.9, "catatan": "", "oleh": "Santoso"}, {"id": 143, "tanggal": "2026-08-18", "kategori": "BBM", "item": "pertamax", "nominal": 130000, "kilometer": 31323, "deviasiKm": 291, "hargaLiter": 15950, "liter": 8.2, "konsumsi": 35.7, "catatan": "", "oleh": "Santoso"}, {"id": 144, "tanggal": "2026-08-24", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 31464, "deviasiKm": 141, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 32.1, "catatan": "", "oleh": "Santoso"}, {"id": 145, "tanggal": "2026-09-01", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 31639, "deviasiKm": 175, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 39.9, "catatan": "", "oleh": "Santoso"}, {"id": 146, "tanggal": "2026-09-07", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 31784, "deviasiKm": 145, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 33.0, "catatan": "", "oleh": "Santoso"}, {"id": 147, "tanggal": "2026-09-12", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 31932, "deviasiKm": 148, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 33.7, "catatan": "", "oleh": "Santoso"}, {"id": 148, "tanggal": "2026-09-19", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 32069, "deviasiKm": 137, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 31.2, "catatan": "", "oleh": "Santoso"}, {"id": 149, "tanggal": "2026-09-24", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 32231, "deviasiKm": 162, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 36.9, "catatan": "", "oleh": "Santoso"}, {"id": 150, "tanggal": "2026-09-25", "kategori": "Servis & Oli Rutin", "item": "service", "nominal": 100000, "kilometer": 32258, "deviasiKm": 2098, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 151, "tanggal": "2026-09-25", "kategori": "Servis & Oli Rutin", "item": "ganti oli", "nominal": 90000, "kilometer": 32258, "deviasiKm": 2098, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 152, "tanggal": "2026-09-25", "kategori": "Suku Cadang & Ban", "item": "filter furlpumo", "nominal": 96000, "kilometer": 32258, "deviasiKm": 32258, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 153, "tanggal": "2026-09-26", "kategori": "Servis & Oli Rutin", "item": "service cvt", "nominal": 145000, "kilometer": 32286, "deviasiKm": 28, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 154, "tanggal": "2026-09-29", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 32375, "deviasiKm": 89, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 20.3, "catatan": "", "oleh": "Santoso"}, {"id": 155, "tanggal": "2026-10-05", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 32522, "deviasiKm": 147, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 33.5, "catatan": "", "oleh": "Santoso"}, {"id": 156, "tanggal": "2026-10-10", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 32667, "deviasiKm": 145, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 33.0, "catatan": "", "oleh": "Santoso"}, {"id": 157, "tanggal": "2026-10-16", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 32810, "deviasiKm": 143, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 32.6, "catatan": "", "oleh": "Santoso"}, {"id": 158, "tanggal": "2026-10-22", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 32957, "deviasiKm": 147, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 33.5, "catatan": "", "oleh": "Santoso"}, {"id": 159, "tanggal": "2026-10-29", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 33123, "deviasiKm": 166, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 37.8, "catatan": "", "oleh": "Santoso"}, {"id": 160, "tanggal": "2026-10-04", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 33276, "deviasiKm": 153, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 34.9, "catatan": "", "oleh": "Santoso"}, {"id": 161, "tanggal": "2026-11-10", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 33423, "deviasiKm": 147, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 33.5, "catatan": "", "oleh": "Santoso"}, {"id": 162, "tanggal": "2026-11-16", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 33612, "deviasiKm": 189, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 43.1, "catatan": "", "oleh": "Santoso"}, {"id": 163, "tanggal": "2026-11-18", "kategori": "Servis & Oli Rutin", "item": "service. gantivanvelt. mangkok roller. gantioli. ganti roller", "nominal": 230000, "kilometer": 33677, "deviasiKm": 1391, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 164, "tanggal": "2026-11-19", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 33700, "deviasiKm": 88, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 20.1, "catatan": "", "oleh": "Santoso"}, {"id": 165, "tanggal": "2026-11-25", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 33847, "deviasiKm": 147, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 33.5, "catatan": "", "oleh": "Santoso"}, {"id": 166, "tanggal": "2026-11-16", "kategori": "Suku Cadang & Ban", "item": "Roller JANGEBY Nmax Aerox Lexi Mio m3 Z S Fazzio Filano Freego Soul GT 125 Fino 125", "nominal": 56000, "kilometer": 33677, "deviasiKm": 6065, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 167, "tanggal": "2026-11-16", "kategori": "Suku Cadang & Ban", "item": "Busi JANGEBY DUAL IRIDIUM i300 Beat Vario PCX ADV Mio Nmax Aerox Jupiter MX King Vixion Tiger Ninja", "nominal": 129500, "kilometer": 33677, "deviasiKm": 6698, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 168, "tanggal": "2026-11-16", "kategori": "Suku Cadang & Ban", "item": "Komstir JANGEBY P16 SC Series Aerox Old Lexi Nmax New 2020 - 2024", "nominal": 138000, "kilometer": 33677, "deviasiKm": 33677, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 169, "tanggal": "2026-11-16", "kategori": "Suku Cadang & Ban", "item": "Sliding Plate Jangeby Nmax Aerox 155 Lexi Fine Black Tutup Rumah Roller", "nominal": 252000, "kilometer": 33677, "deviasiKm": 10583, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 170, "tanggal": "2026-11-16", "kategori": "Suku Cadang & Ban", "item": "V Belt TDR CVT Belt V.20 Green Line Motor Aerox (B65)/All New N-Max 155", "nominal": 230000, "kilometer": 33677, "deviasiKm": 13669, "hargaLiter": null, "liter": null, "konsumsi": null, "catatan": "", "oleh": "Santoso"}, {"id": 171, "tanggal": "2026-12-01", "kategori": "BBM", "item": "pertamax", "nominal": 70000, "kilometer": 33997, "deviasiKm": 150, "hargaLiter": 15950, "liter": 4.4, "konsumsi": 34.2, "catatan": "", "oleh": "Santoso"}];
+
+const CATEGORY_META = {
+  "BBM": { color: "#DC2626", bg: "bg-red-50", text: "text-red-700", badge: "bg-red-100 text-red-800" },
+  "Suku Cadang & Ban": { color: "#D97706", bg: "bg-amber-50", text: "text-amber-700", badge: "bg-amber-100 text-amber-800" },
+  "Servis & Oli Rutin": { color: "#2563EB", bg: "bg-blue-50", text: "text-blue-700", badge: "bg-blue-100 text-blue-800" },
+  "Pajak & STNK": { color: "#7C3AED", bg: "bg-purple-50", text: "text-purple-700", badge: "bg-purple-100 text-purple-800" },
+  "Parkir & Lain-lain": { color: "#059669", bg: "bg-emerald-50", text: "text-emerald-700", badge: "bg-emerald-100 text-emerald-800" }
+};
+
+let records = [];
+let activeUser = localStorage.getItem(USER_KEY) || "Santoso";
+let activeCategoryFilter = "Semua";
+let chartCategoryInstance = null;
+let chartMonthlyInstance = null;
+let chartFuelInstance = null;
+
+function isCloudConfigured() {
+  return FIREBASE_DB_URL && FIREBASE_DB_URL.startsWith("https://");
+}
+
+function getEndpoint() {
+  return FIREBASE_DB_URL.replace(/\/+$/, "") + "/nmax_records.json";
+}
+
+async function init() {
+  updateUserUI();
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    try { records = JSON.parse(saved); } catch (e) { records = [...INITIAL_DATA]; }
+  } else {
+    records = [...INITIAL_DATA];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  }
+  document.getElementById("inp-tanggal").value = new Date().toISOString().split("T")[0];
+  refreshAll();
+
+  if (isCloudConfigured()) {
+    await syncFromCloud(false);
+    setInterval(() => syncFromCloud(false), 10000);
+  } else {
+    document.getElementById("sync-badge").textContent = "Lokal";
+  }
+}
+
+async function syncFromCloud(manual = false) {
+  if (!isCloudConfigured()) return;
+  try {
+    const res = await fetch(getEndpoint());
+    const data = await res.json();
+    if (data && Array.isArray(data) && data.length > 0) {
+      records = data;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      refreshAll();
+      if (manual) showToast("Data berhasil disinkronkan!");
+    } else if (data === null) {
+      await pushToCloud();
+      if (manual) showToast("Data awal diunggah ke Cloud!");
+    }
+    document.getElementById("sync-badge").textContent = "Live Sync";
+  } catch (err) {
+    document.getElementById("sync-badge").textContent = "Offline";
+    if (manual) showToast("Gagal terhubung ke Firebase");
+  }
+}
+
+async function pushToCloud() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+  if (!isCloudConfigured()) return;
+  try {
+    await fetch(getEndpoint(), {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(records)
+    });
+    document.getElementById("sync-badge").textContent = "Live Sync";
+  } catch (err) {
+    document.getElementById("sync-badge").textContent = "Offline";
+    showToast("Tersimpan lokal (cek koneksi internet)");
+  }
+}
+
+function updateUserUI() {
+  document.getElementById("active-user-label").textContent = `Pengguna aktif: ${activeUser}`;
+  document.getElementById("header-user-short").textContent = activeUser;
+  document.getElementById("form-user-badge").textContent = `Oleh: ${activeUser}`;
+}
+
+function setActiveUser(name) {
+  activeUser = name;
+  localStorage.setItem(USER_KEY, name);
+  updateUserUI();
+  closeUserModal();
+  showToast(`Mode pengguna: ${name}`);
+}
+
+function saveCustomUser() {
+  const val = document.getElementById("custom-user-input").value.trim();
+  if (val) setActiveUser(val);
+}
+
+function formatRupiah(num) { return "Rp " + Math.round(num || 0).toLocaleString("id-ID"); }
+function formatNum(num) { return (num || 0).toLocaleString("id-ID"); }
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.remove("hidden");
+  setTimeout(() => el.classList.add("hidden"), 2500);
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll(".tab-view").forEach(el => el.classList.remove("active"));
+  document.getElementById("view-" + tabName).classList.add("active");
+
+  document.querySelectorAll(".nav-btn").forEach(btn => {
+    btn.classList.remove("text-red-700", "font-bold");
+    btn.classList.add("text-slate-500", "font-medium");
+  });
+  const activeBtn = document.getElementById("nav-" + tabName);
+  activeBtn.classList.remove("text-slate-500", "font-medium");
+  activeBtn.classList.add("text-red-700", "font-bold");
+
+  if (tabName === "dashboard") renderCharts();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function getLatestKm() {
+  const kms = records.map(r => r.kilometer).filter(k => k && k > 0);
+  return kms.length ? Math.max(...kms) : 0;
+}
+
+function getFirstKm() {
+  const kms = records.map(r => r.kilometer).filter(k => k && k > 0);
+  return kms.length ? Math.min(...kms) : 0;
+}
+
+function refreshAll() {
+  updateKPIs();
+  renderCategoryBreakdown();
+  renderFilterChips();
+  renderHistory();
+  renderCharts();
+  document.getElementById("form-last-km").textContent = formatNum(getLatestKm()) + " km";
+}
+
+function updateKPIs() {
+  const total = records.reduce((s, r) => s + (r.nominal || 0), 0);
+  const latestKm = getLatestKm();
+  const firstKm = getFirstKm();
+  const kmSpan = latestKm > firstKm ? latestKm - firstKm : 0;
+  const costPerKm = kmSpan > 0 ? Math.round(total / kmSpan) : 0;
+
+  const bbmList = records.filter(r => r.kategori === "BBM");
+  const totalBbm = bbmList.reduce((s, r) => s + (r.nominal || 0), 0);
+  const validKml = bbmList.map(r => r.konsumsi).filter(v => v && v > 10 && v < 70);
+  const avgKml = validKml.length ? (validKml.reduce((a, b) => a + b, 0) / validKml.length) : 0;
+
+  const maintTotal = records
+    .filter(r => r.kategori === "Servis & Oli Rutin" || r.kategori === "Suku Cadang & Ban")
+    .reduce((s, r) => s + (r.nominal || 0), 0);
+  const maintPct = total > 0 ? ((maintTotal / total) * 100).toFixed(1) : 0;
+
+  document.getElementById("kpi-total").textContent = formatRupiah(total);
+  document.getElementById("kpi-count").textContent = `${records.length} catatan pengeluaran`;
+  document.getElementById("kpi-cost-per-km").textContent = `${formatRupiah(costPerKm)} / km`;
+  document.getElementById("kpi-km-span").textContent = `ODO ${formatNum(latestKm)} km (+${formatNum(kmSpan)} km)`;
+  document.getElementById("kpi-kml").textContent = avgKml.toFixed(1) + " km/L";
+  document.getElementById("kpi-bbm-total").textContent = `BBM: ${formatRupiah(totalBbm)}`;
+  document.getElementById("kpi-maint").textContent = formatRupiah(maintTotal);
+  document.getElementById("kpi-maint-pct").textContent = `${maintPct}% dari total biaya`;
+}
+
+function renderCategoryBreakdown() {
+  const container = document.getElementById("category-breakdown");
+  const totalAll = records.reduce((s, r) => s + (r.nominal || 0), 0) || 1;
+  const categories = Object.keys(CATEGORY_META);
+
+  const grouped = categories.map(cat => {
+    const items = records.filter(r => r.kategori === cat);
+    const sum = items.reduce((s, r) => s + (r.nominal || 0), 0);
+    return { cat, count: items.length, sum, pct: (sum / totalAll) * 100 };
+  }).sort((a, b) => b.sum - a.sum);
+
+  container.innerHTML = grouped.map(g => {
+    const meta = CATEGORY_META[g.cat];
+    return `
+      <div onclick="filterByCategoryFromDash('${g.cat}')" class="p-2.5 rounded-xl border border-slate-100 hover:border-slate-300 active:scale-[0.99] transition cursor-pointer bg-slate-50/60">
+        <div class="flex items-center justify-between text-xs mb-1">
+          <div class="flex items-center gap-2 font-bold text-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full" style="background:${meta.color}"></span>
+            <span>${g.cat}</span>
+            <span class="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-white text-slate-500 border border-slate-200">${g.count}x</span>
+          </div>
+          <div class="font-extrabold text-slate-900">${formatRupiah(g.sum)}</div>
+        </div>
+        <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+          <div class="h-full rounded-full" style="width:${Math.max(g.pct, 2)}%; background:${meta.color}"></div>
+        </div>
+        <div class="text-right text-[10px] text-slate-500 mt-0.5">${g.pct.toFixed(1)}%</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function filterByCategoryFromDash(cat) {
+  activeCategoryFilter = cat;
+  switchTab("history");
+  renderFilterChips();
+  renderHistory();
+}
+
+function renderFilterChips() {
+  const chips = ["Semua", ...Object.keys(CATEGORY_META)];
+  const container = document.getElementById("filter-chips");
+  container.innerHTML = chips.map(c => {
+    const active = activeCategoryFilter === c;
+    return `
+      <button onclick="setFilter('${c}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+        active ? "bg-red-700 text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+      }">${c}</button>
+    `;
+  }).join("");
+}
+
+function setFilter(cat) {
+  activeCategoryFilter = cat;
+  renderFilterChips();
+  renderHistory();
+}
+
+function renderHistory() {
+  const q = (document.getElementById("search-input").value || "").toLowerCase();
+  const filtered = records
+    .filter(r => activeCategoryFilter === "Semua" || r.kategori === activeCategoryFilter)
+    .filter(r => !q || r.item.toLowerCase().includes(q) || (r.catatan && r.catatan.toLowerCase().includes(q)) || (r.oleh && r.oleh.toLowerCase().includes(q)) || r.tanggal.includes(q))
+    .slice()
+    .reverse();
+
+  const totalFiltered = filtered.reduce((s, r) => s + (r.nominal || 0), 0);
+  document.getElementById("history-count-label").textContent = `Menampilkan ${filtered.length} catatan`;
+  document.getElementById("history-sum-label").textContent = formatRupiah(totalFiltered);
+
+  const listEl = document.getElementById("history-list");
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="bg-white rounded-2xl p-8 text-center text-xs text-slate-500">Tidak ada catatan yang cocok.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = filtered.map(r => {
+    const meta = CATEGORY_META[r.kategori] || CATEGORY_META["Parkir & Lain-lain"];
+    const author = r.oleh || "Santoso";
+    const authorStyle = author === "Santoso" ? "bg-slate-100 text-slate-700" : "bg-indigo-100 text-indigo-800";
+
+    return `
+      <div class="bg-white rounded-2xl p-3.5 card-shadow border border-slate-100 space-y-2">
+        <div class="flex items-start justify-between gap-2">
+          <div class="space-y-1 min-w-0">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${meta.badge}">${r.kategori}</span>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${authorStyle}">${author}</span>
+              <span class="text-[11px] text-slate-500 font-medium">${r.tanggal}</span>
+            </div>
+            <div class="text-sm font-bold text-slate-900 leading-snug">${r.item}</div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-sm font-extrabold text-slate-900">${formatRupiah(r.nominal)}</div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between pt-1.5 border-t border-slate-100 text-[11px] text-slate-600 flex-wrap gap-1">
+          <div class="flex items-center gap-2 flex-wrap">
+            ${r.kilometer ? `<span class="font-semibold text-red-700 bg-red-50 px-2 py-0.5 rounded">ODO: ${formatNum(r.kilometer)} km</span>` : ""}
+            ${r.deviasiKm && r.deviasiKm < 10000 ? `<span class="text-slate-500">+${formatNum(r.deviasiKm)} km</span>` : ""}
+            ${r.konsumsi ? `<span class="font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">${r.konsumsi} km/L</span>` : ""}
+            ${r.catatan ? `<span class="italic text-slate-500">"${r.catatan}"</span>` : ""}
+          </div>
+          <button onclick="deleteRecord(${r.id})" class="text-slate-400 hover:text-red-600 p-1" title="Hapus">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function toggleFuelFields() {
+  const cat = document.getElementById("inp-kategori").value;
+  document.getElementById("fuel-extra-box").style.display = cat === "BBM" ? "block" : "none";
+}
+
+function calcLiveMetrics() {
+  const lastKm = getLatestKm();
+  const inpKm = parseFloat(document.getElementById("inp-km").value);
+  const nominal = parseFloat(document.getElementById("inp-nominal").value);
+  const hargaLiter = parseFloat(document.getElementById("inp-harga-liter").value);
+  const literInput = document.getElementById("inp-liter");
+
+  let dev = null;
+  if (!isNaN(inpKm) && inpKm >= lastKm && lastKm > 0) {
+    dev = inpKm - lastKm;
+    document.getElementById("km-dev-preview").textContent = `+${formatNum(dev)} km`;
+  } else {
+    document.getElementById("km-dev-preview").textContent = "- km";
+  }
+
+  if (!isNaN(nominal) && !isNaN(hargaLiter) && hargaLiter > 0) {
+    const autoLiter = (nominal / hargaLiter).toFixed(2);
+    literInput.value = autoLiter;
+    if (dev && dev > 0 && parseFloat(autoLiter) > 0) {
+      const kml = (dev / parseFloat(autoLiter)).toFixed(1);
+      document.getElementById("kml-preview").textContent = `${kml} km/L`;
+    } else {
+      document.getElementById("kml-preview").textContent = "0 km/L";
+    }
+  }
+}
+
+async function handleFormSubmit(e) {
+  e.preventDefault();
+  const btn = document.getElementById("btn-submit");
+  btn.disabled = true;
+
+  const tanggal = document.getElementById("inp-tanggal").value;
+  const kategori = document.getElementById("inp-kategori").value;
+  const item = document.getElementById("inp-item").value.trim();
+  const nominal = parseInt(document.getElementById("inp-nominal").value, 10);
+  const kmRaw = parseInt(document.getElementById("inp-km").value, 10);
+  const catatan = document.getElementById("inp-catatan").value.trim();
+
+  const lastKm = getLatestKm();
+  const kilometer = !isNaN(kmRaw) && kmRaw > 0 ? kmRaw : null;
+  const deviasiKm = kilometer && kilometer >= lastKm ? kilometer - lastKm : null;
+
+  let hargaLiter = null, liter = null, konsumsi = null;
+  if (kategori === "BBM") {
+    const hl = parseInt(document.getElementById("inp-harga-liter").value, 10);
+    const lt = parseFloat(document.getElementById("inp-liter").value);
+    if (!isNaN(hl)) hargaLiter = hl;
+    if (!isNaN(lt) && lt > 0) liter = lt;
+    if (deviasiKm && liter && liter > 0) {
+      konsumsi = parseFloat((deviasiKm / liter).toFixed(1));
+    }
+  }
+
+  const newId = records.length ? Math.max(...records.map(r => r.id || 0)) + 1 : 1;
+  records.push({
+    id: newId,
+    tanggal,
+    kategori,
+    item,
+    nominal,
+    kilometer,
+    deviasiKm,
+    hargaLiter,
+    liter,
+    konsumsi,
+    catatan,
+    oleh: activeUser
+  });
+
+  await pushToCloud();
+  refreshAll();
+  document.getElementById("tx-form").reset();
+  document.getElementById("inp-tanggal").value = new Date().toISOString().split("T")[0];
+  document.getElementById("inp-harga-liter").value = 15950;
+  toggleFuelFields();
+  btn.disabled = false;
+  showToast("Tersimpan & tersinkron!");
+  switchTab("dashboard");
+}
+
+async function deleteRecord(id) {
+  if (!confirm("Hapus catatan pengeluaran ini untuk semua pengguna?")) return;
+  records = records.filter(r => r.id !== id);
+  await pushToCloud();
+  refreshAll();
+  showToast("Catatan dihapus");
+}
+
+function renderCharts() {
+  const categories = Object.keys(CATEGORY_META);
+  const catSums = categories.map(c => records.filter(r => r.kategori === c).reduce((s, r) => s + (r.nominal || 0), 0));
+  const catColors = categories.map(c => CATEGORY_META[c].color);
+
+  if (chartCategoryInstance) chartCategoryInstance.destroy();
+  chartCategoryInstance = new Chart(document.getElementById("chartCategory"), {
+    type: "doughnut",
+    data: {
+      labels: categories,
+      datasets: [{ data: catSums, backgroundColor: catColors, borderWidth: 2, borderColor: "#ffffff" }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "62%",
+      plugins: { legend: { position: "bottom", labels: { boxWidth: 10, font: { size: 11 } } } }
+    }
+  });
+
+  const monthMap = {};
+  records.forEach(r => {
+    const ym = (r.tanggal || "").slice(0, 7);
+    if (!ym || ym.length < 7) return;
+    if (!monthMap[ym]) monthMap[ym] = { cost: 0, maxKm: 0 };
+    monthMap[ym].cost += r.nominal || 0;
+    if (r.kilometer && r.kilometer > monthMap[ym].maxKm) monthMap[ym].maxKm = r.kilometer;
+  });
+  const months = Object.keys(monthMap).sort();
+  const monthlyCosts = months.map(m => monthMap[m].cost);
+  const monthlyKms = months.map(m => monthMap[m].maxKm || null);
+
+  if (chartMonthlyInstance) chartMonthlyInstance.destroy();
+  chartMonthlyInstance = new Chart(document.getElementById("chartMonthly"), {
+    type: "bar",
+    data: {
+      labels: months,
+      datasets: [
+        { label: "Biaya (Rp)", data: monthlyCosts, backgroundColor: "rgba(220, 38, 38, 0.8)", borderRadius: 6, yAxisID: "y" },
+        { label: "Odometer (km)", data: monthlyKms, type: "line", borderColor: "#0F172A", backgroundColor: "#0F172A", tension: 0.3, pointRadius: 2.5, yAxisID: "y1" }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: "index", intersect: false },
+      plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } },
+      scales: {
+        x: { ticks: { font: { size: 10 }, maxRotation: 45 } },
+        y: { position: "left", ticks: { font: { size: 10 }, callback: v => (v / 1000) + "k" } },
+        y1: { position: "right", grid: { drawOnChartArea: false }, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+
+  const fuelRecs = records.filter(r => r.kategori === "BBM" && r.konsumsi && r.konsumsi > 10 && r.konsumsi < 70).slice(-25);
+  if (chartFuelInstance) chartFuelInstance.destroy();
+  chartFuelInstance = new Chart(document.getElementById("chartFuel"), {
+    type: "line",
+    data: {
+      labels: fuelRecs.map(r => r.tanggal.slice(5)),
+      datasets: [{
+        label: "Konsumsi (km/L)",
+        data: fuelRecs.map(r => r.konsumsi),
+        borderColor: "#059669",
+        backgroundColor: "rgba(5, 150, 105, 0.12)",
+        fill: true,
+        tension: 0.35,
+        pointRadius: 3
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { font: { size: 10 } } },
+        y: { suggestedMin: 18, suggestedMax: 48, ticks: { font: { size: 10 } } }
+      }
+    }
+  });
+}
+
+function exportExcel() {
+  const wb = XLSX.utils.book_new();
+  const rows = records.map((r, i) => ({
+    "No": i + 1,
+    "Tanggal": r.tanggal,
+    "Penginput": r.oleh || "Santoso",
+    "Kelompok Item": r.kategori,
+    "Nama Item": r.item,
+    "Biaya (Rp)": r.nominal,
+    "Kilometer (km)": r.kilometer || "",
+    "Deviasi (km)": r.deviasiKm || "",
+    "Harga/Liter": r.hargaLiter || "",
+    "Liter": r.liter || "",
+    "Konsumsi (km/L)": r.konsumsi || "",
+    "Catatan": r.catatan || ""
+  }));
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), "Catatan NMAX Merah");
+  XLSX.writeFile(wb, "Catatan_Pengeluaran_NMAX_Merah.xlsx");
+  showToast("File Excel (.xlsx) diunduh!");
+}
+
+function importExcelFile(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(evt) {
+    const wb = XLSX.read(evt.target.result, { type: "binary" });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const json = XLSX.utils.sheet_to_json(ws);
+    if (json.length) {
+      records = json.map((row, idx) => ({
+        id: idx + 1,
+        tanggal: String(row["Tanggal"] || row["tanggal"] || "2026-12-01").slice(0, 10),
+        oleh: row["Penginput"] || activeUser,
+        kategori: row["Kelompok Item"] || row["Keterangan"] || "BBM",
+        item: row["Nama Item"] || row["nama"] || "Item",
+        nominal: Number(row["Biaya (Rp)"] || row["Nominal (Rp)"] || row["harga beli"] || 0),
+        kilometer: Number(row["Kilometer (km)"] || row["Kilometer"] || 0) || null,
+        deviasiKm: Number(row["Deviasi (km)"] || row["Deviasi"] || 0) || null,
+        hargaLiter: Number(row["Harga/Liter"] || row["harga / liter"] || 0) || null,
+        liter: Number(row["Liter"] || row["liter"] || 0) || null,
+        konsumsi: Number(row["Konsumsi (km/L)"] || row["konsumsi/liter"] || 0) || null,
+        catatan: row["Catatan"] || row["Keterangan2"] || ""
+      }));
+      await pushToCloud();
+      refreshAll();
+      closeBackupModal();
+      showToast(`Berhasil import ${records.length} catatan!`);
+    }
+  };
+  reader.readAsBinaryString(file);
+}
+
+async function resetToOriginalData() {
+  if (!confirm("Kembalikan ke 170 data awal dari Data Nmax santoso.xlsx?")) return;
+  records = [...INITIAL_DATA];
+  await pushToCloud();
+  refreshAll();
+  closeBackupModal();
+  showToast("Data awal berhasil dipulihkan");
+}
+
+function openUserModal() { document.getElementById("user-modal").classList.remove("hidden"); }
+function closeUserModal() { document.getElementById("user-modal").classList.add("hidden"); }
+function openBackupModal() {
+  const statusEl = document.getElementById("cloud-status-box");
+  statusEl.innerHTML = isCloudConfigured()
+    ? `<strong>Status Sinkronisasi:</strong> Terhubung ke Firebase Cloud. Data otomatis diperbarui di 2 HP setiap 10 detik.`
+    : `<strong>Perhatian:</strong> URL Firebase belum dipasang di file <code>index.html</code>.`;
+  document.getElementById("backup-modal").classList.remove("hidden");
+}
+function closeBackupModal() { document.getElementById("backup-modal").classList.add("hidden"); }
+
+init();
+</script>
+</body>
+</html>
