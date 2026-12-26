@@ -1,0 +1,147 @@
+{
+  "name": "Catatan Pengeluaran NMAX Merah",
+  "short_name": "NMAX Merah",
+  "description": "Aplikasi pencatatan pengeluaran BBM, servis, dan suku cadang Yamaha NMAX Merah.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#991B1B",
+  "theme_color": "#991B1B",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%23991B1B'/%3E%3Ccircle cx='52' cy='134' r='22' fill='none' stroke='%23FFFFFF' stroke-width='12'/%3E%3Ccircle cx='140' cy='134' r='22' fill='none' stroke='%23FFFFFF' stroke-width='12'/%3E%3Cpath d='M52 134l24-52h42l22 52M76 82l-10-20H48M118 82l12-20h18' fill='none' stroke='%23FFFFFF' stroke-width='12' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23991B1B'/%3E%3Ccircle cx='138' cy='356' r='58' fill='none' stroke='%23FFFFFF' stroke-width='32'/%3E%3Ccircle cx='374' cy='356' r='58' fill='none' stroke='%23FFFFFF' stroke-width='32'/%3E%3Cpath d='M138 356l64-138h112l60 138M202 218l-28-54h-46M314 218l32-54h48' fill='none' stroke='%23FFFFFF' stroke-width='32' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
+```[cite: 3]
+
+---
+
+### 2. Isi `sw.js`
+```javascript
+const CACHE_NAME = "nmax-merah-v1";
+const ASSETS = [
+  "/",
+  "/index.html",
+  "/manifest.json"
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener("fetch", (event) => {
+  if (event.request.url.includes("firebaseio.com") || event.request.url.includes("firebasedatabase.app")) {
+    return;
+  }
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      return cached || fetch(event.request).catch(() => caches.match("/index.html"));
+    })
+  );
+});
+```[cite: 2]
+
+---
+
+### 3. Update `index.html` (Cukup 3 Tambahan Kecil)
+Buka file `index.html` di GitHub, klik ikon pensil (**Edit**), lalu tambahkan 3 bagian ini:
+
+1. **Di dalam `<head>`** (di bawah `<link rel="icon" ...>`):
+```html
+<link rel="manifest" href="manifest.json">
+```[cite: 5]
+
+2. **Di dalam `<style>`**:
+```css
+  /* Anti-Glitch Splash Screen */
+  #app-splash {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: linear-gradient(135deg, #7F1D1D, #B91C1C);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  #app-splash.hide {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+  .splash-logo {
+    width: 72px;
+    height: 72px;
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 10px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    margin-bottom: 14px;
+  }
+  .splash-title {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+```[cite: 5]
+
+3. **Tepat di bawah `<body>`** (splash screen):
+```html
+  <div id="app-splash">
+    <div class="splash-logo">
+      <svg viewBox="0 0 64 48" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="13" cy="34" r="9" fill="none" stroke="#1E293B" stroke-width="4.5"/>
+        <circle cx="13" cy="34" r="3.5" fill="#991B1B"/>
+        <circle cx="51" cy="34" r="9" fill="none" stroke="#1E293B" stroke-width="4.5"/>
+        <circle cx="51" cy="34" r="3.5" fill="#991B1B"/>
+        <path d="M8 24 L18 16 L31 18 L39 24 L48 14 L55 24 L49 34 L38 34 L33 27 L19 27 L13 34 Z" fill="#DC2626"/>
+        <path d="M18 16 L31 18 L28 22 L17 20 Z" fill="#1E293B"/>
+        <path d="M47 14 L52 10 L57 12" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div class="splash-title">NMAX Merah</div>
+  </div>
+```[cite: 5]
+
+4. **Di bagian paling bawah sebelum `</script>`** (tepat setelah `init();`):
+```javascript
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    const splash = document.getElementById("app-splash");
+    if (splash) splash.classList.add("hide");
+  }, 250);
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+```[cite: 5]
+
+Setelah itu klik **Commit changes**. Vercel akan otomatis memperbarui aplikasi Anda dalam beberapa detik, dan saat dibuka di HP lalu dipilih **Install / Add to Home Screen**, tampilannya langsung mulus tanpa glitch.
