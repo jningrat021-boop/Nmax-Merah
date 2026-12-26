@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NMAX Merah">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23991B1B'/%3E%3Ccircle cx='16' cy='46' r='8' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Ccircle cx='48' cy='46' r='8' fill='none' stroke='%23FFFFFF' stroke-width='4'/%3E%3Cpath d='M16 46l8-18h14l10 18M24 28l-4-8h-6M38 28l4-8h6' fill='none' stroke='%23FFFFFF' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M26 24h14' stroke='%23FCA5A5' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
 <title>Catatan Pengeluaran NMAX Merah</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -38,10 +39,22 @@
   <header class="sticky top-0 z-30 bg-gradient-to-r from-red-900 via-red-800 to-red-700 text-white safe-top px-4 pb-3 shadow-md">
     <div class="max-w-2xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center shrink-0 border border-white/20">
-          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/>
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h2l3 5.5M5.5 17.5L9 11h5l2.5 6.5M9 11l-1.5-3H5"/>
+        <!-- LOGO NMAX MERAH -->
+        <div class="w-10 h-10 rounded-xl bg-white shadow-sm flex items-center justify-center shrink-0 border border-red-200 p-1">
+          <svg viewBox="0 0 64 48" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="Logo NMAX Merah">
+            <!-- Ban Belakang & Depan -->
+            <circle cx="13" cy="34" r="9" fill="none" stroke="#1E293B" stroke-width="4.5"/>
+            <circle cx="13" cy="34" r="3.5" fill="#991B1B"/>
+            <circle cx="51" cy="34" r="9" fill="none" stroke="#1E293B" stroke-width="4.5"/>
+            <circle cx="51" cy="34" r="3.5" fill="#991B1B"/>
+            <!-- Bodi Maxi Scooter NMAX Merah -->
+            <path d="M8 24 L18 16 L31 18 L39 24 L48 14 L55 24 L49 34 L38 34 L33 27 L19 27 L13 34 Z" fill="#DC2626"/>
+            <!-- Garis Aksesoris & Headlamp -->
+            <path d="M18 16 L31 18 L28 22 L17 20 Z" fill="#1E293B"/>
+            <path d="M47 14 L52 10 L57 12" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M48 18 L54 20" stroke="#FEF08A" stroke-width="2.5" stroke-linecap="round"/>
+            <!-- Dek Bawah -->
+            <path d="M22 30 L34 30" stroke="#991B1B" stroke-width="3" stroke-linecap="round"/>
           </svg>
         </div>
         <div class="min-w-0">
@@ -177,11 +190,11 @@
           <div class="grid grid-cols-2 gap-2.5">
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Biaya / Nominal (Rp)</label>
-              <input type="number" id="inp-nominal" required min="500" step="100" oninput="calcLiveMetrics()" placeholder="70000" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none font-bold">
+              <input type="number" id="inp-nominal" required min="500" step="100" oninput="calcLiveMetrics('auto')" placeholder="70000" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none font-bold">
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-700 mb-1">Kilometer Saat Input</label>
-              <input type="number" id="inp-km" oninput="calcLiveMetrics()" placeholder="34150" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none font-bold text-red-700">
+              <input type="number" id="inp-km" oninput="calcLiveMetrics('auto')" placeholder="34150" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-slate-50 focus:bg-white focus:border-red-600 focus:outline-none font-bold text-red-700">
             </div>
           </div>
 
@@ -200,11 +213,11 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] font-semibold text-amber-900 mb-1">Harga / Liter (Rp)</label>
-                <input type="number" id="inp-harga-liter" value="15950" oninput="calcLiveMetrics()" class="w-full rounded-lg border border-amber-300 px-2.5 py-2 text-sm bg-white focus:outline-none">
+                <input type="number" id="inp-harga-liter" value="15950" oninput="calcLiveMetrics('auto')" class="w-full rounded-lg border border-amber-300 px-2.5 py-2 text-sm bg-white focus:outline-none">
               </div>
               <div>
                 <label class="block text-[11px] font-semibold text-amber-900 mb-1">Jumlah Liter (L)</label>
-                <input type="number" id="inp-liter" step="0.01" oninput="calcLiveMetrics()" placeholder="Otomatis" class="w-full rounded-lg border border-amber-300 px-2.5 py-2 text-sm bg-white focus:outline-none">
+                <input type="number" id="inp-liter" step="0.01" oninput="calcLiveMetrics('liter')" placeholder="Otomatis" class="w-full rounded-lg border border-amber-300 px-2.5 py-2 text-sm bg-white focus:outline-none">
               </div>
             </div>
           </div>
@@ -267,7 +280,7 @@
   </nav>
 
   <!-- MODAL PILIH PENGGUNA (2 ORANG) -->
-  <div id="user-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="user-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-2xl p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-base font-bold text-slate-900">Identitas Penginput (2 Orang)</h3>
@@ -288,7 +301,7 @@
   </div>
 
   <!-- MODAL BACKUP & IMPORT -->
-  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full max-w-lg rounded-t-3xl sm:rounded-2xl p-5 space-y-4 max-h-[88vh] overflow-y-auto shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-base font-bold text-slate-900">Backup, Sync & Kelola Data</h3>
@@ -352,11 +365,22 @@ function getEndpoint() {
   return FIREBASE_DB_URL.replace(/\/+$/, "") + "/nmax_records.json";
 }
 
+function normalizeRecords(raw) {
+  if (Array.isArray(raw)) return raw.filter(Boolean);
+  if (raw && typeof raw === "object") return Object.values(raw).filter(Boolean);
+  return [];
+}
+
 async function init() {
   updateUserUI();
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
-    try { records = JSON.parse(saved); } catch (e) { records = [...INITIAL_DATA]; }
+    try {
+      const parsed = normalizeRecords(JSON.parse(saved));
+      records = parsed.length ? parsed : [...INITIAL_DATA];
+    } catch (e) {
+      records = [...INITIAL_DATA];
+    }
   } else {
     records = [...INITIAL_DATA];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
@@ -377,8 +401,9 @@ async function syncFromCloud(manual = false) {
   try {
     const res = await fetch(getEndpoint());
     const data = await res.json();
-    if (data && Array.isArray(data) && data.length > 0) {
-      records = data;
+    const list = normalizeRecords(data);
+    if (list.length > 0) {
+      records = list;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
       refreshAll();
       if (manual) showToast("Data berhasil disinkronkan!");
@@ -546,7 +571,7 @@ function renderFilterChips() {
     const active = activeCategoryFilter === c;
     return `
       <button onclick="setFilter('${c}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
-        active ? "bg-red-700 text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+        active ? "bg-red-700 text-white shadow-sm" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
       }">${c}</button>
     `;
   }).join("");
@@ -562,7 +587,7 @@ function renderHistory() {
   const q = (document.getElementById("search-input").value || "").toLowerCase();
   const filtered = records
     .filter(r => activeCategoryFilter === "Semua" || r.kategori === activeCategoryFilter)
-    .filter(r => !q || r.item.toLowerCase().includes(q) || (r.catatan && r.catatan.toLowerCase().includes(q)) || (r.oleh && r.oleh.toLowerCase().includes(q)) || r.tanggal.includes(q))
+    .filter(r => !q || (r.item && r.item.toLowerCase().includes(q)) || (r.catatan && r.catatan.toLowerCase().includes(q)) || (r.oleh && r.oleh.toLowerCase().includes(q)) || (r.tanggal && r.tanggal.includes(q)))
     .slice()
     .reverse();
 
@@ -618,7 +643,7 @@ function toggleFuelFields() {
   document.getElementById("fuel-extra-box").style.display = cat === "BBM" ? "block" : "none";
 }
 
-function calcLiveMetrics() {
+function calcLiveMetrics(source = 'auto') {
   const lastKm = getLatestKm();
   const inpKm = parseFloat(document.getElementById("inp-km").value);
   const nominal = parseFloat(document.getElementById("inp-nominal").value);
@@ -633,15 +658,16 @@ function calcLiveMetrics() {
     document.getElementById("km-dev-preview").textContent = "- km";
   }
 
-  if (!isNaN(nominal) && !isNaN(hargaLiter) && hargaLiter > 0) {
-    const autoLiter = (nominal / hargaLiter).toFixed(2);
-    literInput.value = autoLiter;
-    if (dev && dev > 0 && parseFloat(autoLiter) > 0) {
-      const kml = (dev / parseFloat(autoLiter)).toFixed(1);
-      document.getElementById("kml-preview").textContent = `${kml} km/L`;
-    } else {
-      document.getElementById("kml-preview").textContent = "0 km/L";
-    }
+  if (source !== 'liter' && !isNaN(nominal) && !isNaN(hargaLiter) && hargaLiter > 0) {
+    literInput.value = (nominal / hargaLiter).toFixed(2);
+  }
+
+  const finalLiter = parseFloat(literInput.value);
+  if (dev && dev > 0 && !isNaN(finalLiter) && finalLiter > 0) {
+    const kml = (dev / finalLiter).toFixed(1);
+    document.getElementById("kml-preview").textContent = `${kml} km/L`;
+  } else {
+    document.getElementById("kml-preview").textContent = "0 km/L";
   }
 }
 
@@ -693,6 +719,8 @@ async function handleFormSubmit(e) {
   document.getElementById("tx-form").reset();
   document.getElementById("inp-tanggal").value = new Date().toISOString().split("T")[0];
   document.getElementById("inp-harga-liter").value = 15950;
+  document.getElementById("km-dev-preview").textContent = "- km";
+  document.getElementById("kml-preview").textContent = "0 km/L";
   toggleFuelFields();
   btn.disabled = false;
   showToast("Tersimpan & tersinkron!");
@@ -767,7 +795,7 @@ function renderCharts() {
   chartFuelInstance = new Chart(document.getElementById("chartFuel"), {
     type: "line",
     data: {
-      labels: fuelRecs.map(r => r.tanggal.slice(5)),
+      labels: fuelRecs.map(r => (r.tanggal || "").slice(5)),
       datasets: [{
         label: "Konsumsi (km/L)",
         data: fuelRecs.map(r => r.konsumsi),
